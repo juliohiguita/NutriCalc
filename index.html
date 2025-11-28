@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriCalc - Calculadora Nutricional Avanzada</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>NutriCalc - Calculadora Nutricional</h1>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="abrirTab('calculadora')">Calculadora</button>
+            <button class="tab-button" onclick="abrirTab('metas')">Metas Diarias</button>
+            <button class="tab-button" onclick="abrirTab('imc')">Calculadora IMC</button>
+            <button class="tab-button" onclick="abrirTab('base-datos')">Base de Datos</button>
+            <button class="btn-success" onclick="mostrarMenuExportacion()">Exportar a Excel</button>
+        </div>
+
+        <!-- Pestaña Calculadora -->
+        <div id="calculadora" class="tab-content active">
+            <div class="calculator-grid">
+                <div class="calculator">
+                    <h2>Agregar Alimento</h2>
+                    
+                    <div class="input-group">
+                        <label for="buscar-alimento">Buscar en Base de Datos:</label>
+                        <input type="text" id="buscar-alimento" placeholder="Ej: Manzana, Pollo..." onkeyup="buscarAlimento()">
+                        <div id="sugerencias-alimentos" class="sugerencias"></div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="alimento">Alimento:</label>
+                        <input type="text" id="alimento" placeholder="Ej: Manzana">
+                    </div>
+                    
+                    <div class="macros-grid">
+                        <div class="input-group">
+                            <label for="calorias">Calorías (kcal):</label>
+                            <input type="number" id="calorias" placeholder="52">
+                        </div>
+                        
+                        <div class="input-group">
+                            <label for="proteinas">Proteínas (g):</label>
+                            <input type="number" id="proteinas" step="0.1" placeholder="0.3">
+                        </div>
+                        
+                        <div class="input-group">
+                            <label for="carbohidratos">Carbohidratos (g):</label>
+                            <input type="number" id="carbohidratos" step="0.1" placeholder="14">
+                        </div>
+                        
+                        <div class="input-group">
+                            <label for="grasas">Grasas (g):</label>
+                            <input type="number" id="grasas" step="0.1" placeholder="0.2">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="cantidad">Cantidad (g):</label>
+                        <input type="number" id="cantidad" value="100">
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="btn-primary" onclick="agregarAlimento()">Agregar Alimento</button>
+                        <button class="btn-secondary" onclick="calcularTotal()">Calcular Total</button>
+                        <button class="btn-danger" onclick="limpiarLista()">Limpiar Lista</button>
+                    </div>
+                </div>
+                
+                <div class="resultados">
+                    <h2>Alimentos del Día</h2>
+                    <div id="lista-alimentos"></div>
+                    
+                    <h2>Progreso del Día</h2>
+                    <div class="progreso-container">
+                        <div class="progreso-item">
+                            <label>Calorías: <span id="progreso-calorias">0</span>/<span id="meta-calorias">2000</span> kcal</label>
+                            <div class="barra-progreso">
+                                <div id="barra-calorias" class="progreso"></div>
+                            </div>
+                        </div>
+                        <div class="progreso-item">
+                            <label>Proteínas: <span id="progreso-proteinas">0</span>/<span id="meta-proteinas">50</span> g</label>
+                            <div class="barra-progreso">
+                                <div id="barra-proteinas" class="progreso"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h2>Totales Nutricionales</h2>
+                    <div id="totales"></div>
+
+                    <div class="grafico-container">
+                        <canvas id="grafico-macros"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña Metas Diarias -->
+        <div id="metas" class="tab-content">
+            <div class="metas-config">
+                <h2>Configurar Metas Diarias</h2>
+                
+                <div class="input-group">
+                    <label for="meta-calorias-input">Meta de Calorías (kcal):</label>
+                    <input type="number" id="meta-calorias-input" value="2000">
+                </div>
+                
+                <div class="input-group">
+                    <label for="meta-proteinas-input">Meta de Proteínas (g):</label>
+                    <input type="number" id="meta-proteinas-input" value="50">
+                </div>
+                
+                <div class="input-group">
+                    <label for="meta-carbohidratos-input">Meta de Carbohidratos (g):</label>
+                    <input type="number" id="meta-carbohidratos-input" value="250">
+                </div>
+                
+                <div class="input-group">
+                    <label for="meta-grasas-input">Meta de Grasas (g):</label>
+                    <input type="number" id="meta-grasas-input" value="70">
+                </div>
+                
+                <button class="btn-primary" onclick="guardarMetas()">Guardar Metas</button>
+            </div>
+        </div>
+
+        <!-- Pestaña IMC -->
+        <div id="imc" class="tab-content">
+            <div class="imc-calculator">
+                <h2>Calculadora de IMC</h2>
+                
+                <div class="input-group">
+                    <label for="peso">Peso (kg):</label>
+                    <input type="number" id="peso" placeholder="70">
+                </div>
+                
+                <div class="input-group">
+                    <label for="altura">Altura (cm):</label>
+                    <input type="number" id="altura" placeholder="175">
+                </div>
+                
+                <button class="btn-primary" onclick="calcularIMC()">Calcular IMC</button>
+                
+                <div id="resultado-imc" class="resultado-imc"></div>
+                <div id="interpretacion-imc" class="interpretacion-imc"></div>
+
+                <div class="necesidades-caloricas">
+                    <h3>Necesidades Calóricas Diarias</h3>
+                    
+                    <div class="input-group">
+                        <label for="edad">Edad:</label>
+                        <input type="number" id="edad" placeholder="30">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="genero">Género:</label>
+                        <select id="genero">
+                            <option value="hombre">Hombre</option>
+                            <option value="mujer">Mujer</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="actividad">Nivel de Actividad:</label>
+                        <select id="actividad">
+                            <option value="1.2">Sedentario (poco ejercicio)</option>
+                            <option value="1.375">Ligero (ejercicio 1-3 días/semana)</option>
+                            <option value="1.55">Moderado (ejercicio 3-5 días/semana)</option>
+                            <option value="1.725">Activo (ejercicio 6-7 días/semana)</option>
+                            <option value="1.9">Muy activo (atleta profesional)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="objetivo">Objetivo:</label>
+                        <select id="objetivo">
+                            <option value="perder">Perder peso</option>
+                            <option value="mantener">Mantener peso</option>
+                            <option value="ganar">Ganar peso</option>
+                        </select>
+                    </div>
+                    
+                    <button class="btn-primary" onclick="calcularNecesidades()">Calcular Necesidades</button>
+                    <div id="resultado-necesidades"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña Base de Datos -->
+        <div id="base-datos" class="tab-content">
+            <div class="base-datos">
+                <h2>Base de Datos de Alimentos</h2>
+                <input type="text" id="buscar-bd" placeholder="Buscar alimento..." onkeyup="filtrarBaseDatos()">
+                
+                <div class="tabla-alimentos">
+                    <table id="tabla-base-datos">
+                        <thead>
+                            <tr>
+                                <th>Alimento</th>
+                                <th>Calorías</th>
+                                <th>Proteínas</th>
+                                <th>Carbohidratos</th>
+                                <th>Grasas</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpo-tabla-bd">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
